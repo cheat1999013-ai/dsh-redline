@@ -1,4 +1,4 @@
-# Redline Session for DSH and DS Bot
+# Redline Annotation Plugin for DSH and DS Bot
 
 ![Redline review entry example](docs/images/redline-preview.png)
 

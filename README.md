@@ -1,4 +1,4 @@
-# Redline Session for DSH and DS Bot
+# DSH 和 DS 机器人的redline批注插件
 
 ![Redline 审阅入口示例](docs/images/redline-preview.png)
 
