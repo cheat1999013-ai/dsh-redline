@@ -9,7 +9,7 @@
 - 宿主 `dsh-app://app/api/...` 代理逻辑已核对；真实 HTTP 审阅页返回 200，`X-Frame-Options` 为空，CSP 没有 `frame-ancestors` 限制，`connect-src 'self'` 允许 iframe 同源 API 请求。插件实例重新启用后，私聊与群聊各自通过真实 HTTP API 打开并读取审阅页，均返回 200，绑定 Session ID 与群组识别正确。
 - `node --test --test-reporter=spec tests/client.test.mjs tests/review.test.mjs tests/review-ui.test.mjs`：32 项通过。新增群组回合边界交付、旧回合过滤及旧请求未完成时仍取得新回合报告的竞态覆盖。
 - 当前 Redline 0.1.7 候选验证（2026-11-25）：群聊成员文件由最近一条直接用户消息起算，跨内部 relay 回合保留，新的直接用户消息重置范围；旧日志缺失用户消息时间时回退到最新群回合。完整门禁 `node --test --test-reporter=spec tests/client.test.mjs tests/review.test.mjs tests/review-ui.test.mjs`：33/33 通过；5 个 JS 文件 `node --check` 通过。新增回归先复现 0.1.6 将当前用户请求之后的交付误滤掉，再通过。
-- 0.1.7 临时 ad-hoc 验证：在 `C:\\Users\\Teaxz\\AppData\\Local\\Temp` 创建 `hermes-verify-*.py`，运行 3 项聚焦测试，断言新用户请求边界保留对应文件、可见群 Session 正确、下一条请求排除旧交付；3/3 通过，退出码 0；临时脚本已清理。该临时验证补充专项信号，不替代上方完整 33 项测试。
+- 0.1.7 临时 ad-hoc 验证：在本机临时目录创建 `hermes-verify-*.py`，运行 3 项聚焦测试，断言新用户请求边界保留对应文件、可见群 Session 正确、下一条请求排除旧交付；3/3 通过，退出码 0；临时脚本已清理。该临时验证补充专项信号，不替代上方完整 33 项测试。
 - 0.1.7 包归档 `dsh-redline-session-0.1.7.tgz`：8 个归档文件逐字节匹配源码，SHA-256 `266ff6ea096b0678a9643aba1c6677dc114a8453c1918f194b7d57fc9c07c7b6`。桌面进程仍在执行 Bot 工作，尚未重载，也未声称桌面可见验收通过。
 - 0.1.6 包归档 `dsh-redline-session-0.1.6.tgz`：8 个归档文件逐字节匹配候选源，SHA-256 `38379ebb37bc4524e9c310f8b10b23652e4d6a092c9b20d292f1382cf0b3f7a3`。桌面 profile 的插件路径是指向工作区的 junction，`package.json`、`lib/client.js`、`lib/index.js` 哈希与候选一致；运行进程尚未重载修改，桌面端可见卡片及批注交互仍未验收。
 - 0.1.7 独立只读审查：审查服务端新请求边界及新增回归，未发现具体可达缺陷；独立全量运行三份测试，33/33 通过。归档哈希复核一致。审查范围不含桌面 0.1.7 重载与可视交互；依赖真实 Host 事件具备时间戳，其他群路由仍需在重载后验收。
