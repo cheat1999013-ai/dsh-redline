@@ -77,7 +77,7 @@ test('Check 2: Extraction and block quotation logic', () => {
   assert.equal(quote, "critical details", "Exact selection match should return exact quote");
 });
 
-test('Check 3: Batch review message serialization matches Hermes Redline protocol', () => {
+test('Check 3: Batch review message serialization matches Redline protocol', () => {
   const KINDS = {
     comment: { label: 'comment', short: '◆' },
     question: { label: 'question', short: '◇' },

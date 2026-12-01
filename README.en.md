@@ -4,7 +4,7 @@
 
 [简体中文](./README.md) | [English](./README.en.md)
 
-This plugin brings the Markdown review workflow from Hermes `redline-session` to the DSH Web GUI. Standard DSH sessions, DS Bot private chats, and group chats share the same host service and a dedicated review window. Each review window is pinned to the Session ID selected when it opens. The original document remains read-only; annotations are stored alongside it in a `<file>.md.redline.json` sidecar containing a JSON array. The annotation fields and revision calculation are compatible with Hermes: SHA-256 of the UTF-8 document bytes, followed by a NUL byte and the sidecar bytes.
+This plugin provides Markdown document review in the DSH Web GUI. Standard DSH sessions, DS Bot private chats, and group chats share the same host service and a dedicated review window. Each review window is pinned to the Session ID selected when it opens. The original document remains read-only; annotations are stored alongside it in a `<file>.md.redline.json` sidecar containing a JSON array. Revisions are calculated as SHA-256 of the concatenated UTF-8 document bytes, a NUL byte, and the sidecar bytes.
 
 ## Usage
 

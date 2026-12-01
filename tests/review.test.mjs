@@ -64,7 +64,7 @@ function host(sessions = {}, { stored = {}, idle = [] } = {}) {
   return { call, prompts }
 }
 
-test('sidecar persists Hermes-compatible array, checks revision, preserves document', async () => fixture(async path => {
+test('sidecar persists annotation array, checks revision, preserves document', async () => fixture(async path => {
   const initial = await snapshot(path)
   assert.deepEqual(initial.items, [])
   const items = [{ id: 'note-1', kind: 'question', status: 'open', block: 1, quote: '第一段', note: '解释一下' }]
