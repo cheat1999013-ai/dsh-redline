@@ -1,5 +1,7 @@
 # Redline Session for DSH and DS Bot
 
+![Redline 审阅入口示例](docs/images/redline-preview.png)
+
 把 Hermes `redline-session` 的 Markdown 审阅流程移植到当前 DSH Web GUI。普通 DSH 会话、DS Bot 私聊、群聊共用同一个 host 服务和单独浏览器审阅窗口；审阅窗口打开时固定所选 Session ID。原始文档只读，旁边生成 `<file>.md.redline.json` 数组 sidecar，兼容 Hermes 批注字段与版本计算（SHA-256 of UTF-8 document bytes + NUL + sidecar bytes）。
 
 ## 使用
