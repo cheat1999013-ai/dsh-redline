@@ -19,5 +19,3 @@
 profile 的 `package.json` 增加依赖 `"dsh-redline-session": "link:D:/Documents/deepseek-harness/default-workspace/redline-session"`，并在 `dsh.profile.bundles` 增加 `dsh-redline-session`。安装完成后 `GET /api/dsh-redline/health` 应返回 `ok: true`。当前 desktop profile 已启用；当前 GUI 刷新后可加载最新客户端卡片。真实安装和群聊绑定的核验见 [VALIDATION.md](./VALIDATION.md)。
 
 `node --test tests/client.test.mjs tests/review.test.mjs tests/review-ui.test.mjs` 检查自动改动与显式交付卡片、审阅页语法、sidecar 兼容格式、修订冲突、文档不变、固定会话投递、重复提交及单文档写入权。宿主依赖 `webServer` 与 `sessionController`，由 DSH Web bundle 提供。
-
-来源：`D:/linux/hermes-redline-session`，原 MIT 许可见 LICENSE。
