@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redline Review</title>
+  <style>
+    :root {
+      --rl-comment: #3b82f6;
+      --rl-comment-soft: rgba(59, 130, 246, 0.16);
+      --rl-question: #a855f7;
+      --rl-question-soft: rgba(168, 85, 247, 0.16);
+      --rl-change: #f97316;
+      --rl-change-soft: rgba(249, 115, 22, 0.16);
+      --rl-bg: var(--bt-main, #101216);
+      --rl-panel: var(--bt-sidebar, #161920);
+      --rl-card: var(--bt-card, #1c212a);
+      --rl-card-elevated: #242a35;
+      --rl-ink: var(--bt-ink, #f0f3f6);
+      --rl-ink-2: var(--bt-ink-2, rgba(240, 243, 246, 0.68));
+      --rl-ink-3: var(--bt-ink-3, rgba(240, 243, 246, 0.38));
+      --rl-line: var(--bt-line, rgba(255, 255, 255, 0.08));
+      --rl-line-2: var(--bt-line-2, rgba(255, 255, 255, 0.16));
+      --rl-accent: var(--bt-accent, #4d6bfe);
+      --rl-accent-soft: rgba(77, 107, 254, 0.16);
+      --rl-green: var(--bt-green, #10b981);
+      --rl-green-soft: rgba(16, 185, 129, 0.16);
+      --rl-danger: var(--bt-danger, #ef4444);
+      --rl-danger-soft: rgba(239, 68, 68, 0.16);
+      --rl-warning: var(--bt-star, #f59e0b);
+      --rl-warning-soft: rgba(245, 158, 11, 0.16);
+      --rl-font: var(--bt-font, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif);
+      --rl-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--rl-bg);
+      color: var(--rl-ink);
+      font-family: var(--rl-font);
+      font-size: 13px;
+      line-height: 1.5;
+      overflow: hidden;
+      user-select: text;
+    }
+
+    /* Layout */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      background: var(--rl-bg);
+    }
+
+    /* Header */
+    .rl-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 16px;
+      background: var(--rl-panel);
+      border-bottom: 1px solid var(--rl-line);
+      flex-shrink: 0;
+      min-height: 48px;
+    }
+
+    .rl-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--rl-ink);
+      white-space: nowrap;
+    }
+    .rl-brand-dot {
+      color: var(--rl-danger);
+      font-size: 14px;
+    }
+
+    .rl-doc-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .rl-path-pill {
+      font-family: var(--rl-font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: var(--rl-card);
+      border: 1px solid var(--rl-line);
+      color: var(--rl-ink-2);
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rl-session-pill {
+      font-size: 11px;
+      color: var(--rl-ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+
+    /* Search Toolbar */
+    .rl-search-bar {
+      display: flex;
+      align-items: center;
+      background: var(--rl-card);
+      border: 1px solid var(--rl-line);
+      border-radius: 6px;
+      padding: 2px 6px;
+      gap: 4px;
+      width: 220px;
+    }
+    .rl-search-bar:focus-within {
+      border-color: var(--rl-accent);
+      box-shadow: 0 0 0 1px var(--rl-accent);
+    }
+    .rl-search-input {
+      background: transparent;
+      border: 0;
+      outline: none;
+      color: var(--rl-ink);
+      font-size: 12px;
+      width: 100%;
+    }
+    .rl-search-count {
+      font-size: 11px;
+      color: var(--rl-ink-3);
+      font-family: var(--rl-font-mono);
+      white-space: nowrap;
+      min-width: 28px;
+      text-align: center;
+    }
+    .rl-btn-icon {
+      background: transparent;
+      border: 0;
+      color: var(--rl-ink-2);
+      cursor: pointer;
+      padding: 2px 4px;
+      font-size: 12px;
+      border-radius: 4px;
+    }
+    .rl-btn-icon:hover:not(:disabled) {
+      color: var(--rl-ink);
+      background: var(--rl-line);
+    }
+    .rl-btn-icon:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    /* Actions in Header */
+    .rl-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      white-space: nowrap;
+    }
+
+    .rl-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      border: 1px solid var(--rl-line);
+      color: var(--rl-ink-2);
+    }
+    .rl-badge.readonly {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--rl-ink-3);
+    }
+    .rl-badge.open {
+      border-color: var(--rl-accent);
+      color: var(--rl-accent);
+      background: var(--rl-accent-soft);
+      font-weight: 600;
+    }
+
+    .rl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .rl-btn-primary {
+      background: var(--rl-accent);
+      color: #ffffff;
+    }
+    .rl-btn-primary:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+    .rl-btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .rl-btn-outline {
+      background: transparent;
+      border-color: var(--rl-line-2);
+      color: var(--rl-ink);
+    }
+    .rl-btn-outline:hover:not(:disabled) {
+      background: var(--rl-line);
+    }
+    .rl-btn-outline:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .rl-btn-ghost {
+      background: transparent;
+      color: var(--rl-ink-2);
+      border: 0;
+    }
+    .rl-btn-ghost:hover:not(:disabled) {
+      color: var(--rl-ink);
+      background: var(--rl-line);
+    }
+    .rl-btn-ghost:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+    .rl-btn-warning {
+      background: var(--rl-warning);
+      color: #000;
+      font-weight: 600;
+    }
+    .rl-btn-warning:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    /* Banners & Alerts */
+    .rl-alert-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 16px 0;
+      background: var(--rl-bg);
+      flex-shrink: 0;
+    }
+    .rl-alert {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.4;
+      border: 1px solid var(--rl-line);
+    }
+    .rl-alert-warning {
+      background: var(--rl-warning-soft);
+      border-color: var(--rl-warning);
+      color: var(--rl-warning);
+    }
+    .rl-alert-danger {
+      background: var(--rl-danger-soft);
+      border-color: var(--rl-danger);
+      color: var(--rl-danger);
+    }
+    .rl-alert-info {
+      background: var(--rl-accent-soft);
+      border-color: var(--rl-accent);
+      color: var(--rl-ink);
+    }
+
+    /* Main Workspace */
+    .rl-workspace {
+      display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* Left / Center Document Area */
+    .rl-doc-pane {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-y: auto;
+      padding: 24px 48px 48px 32px;
+      position: relative;
+    }
+
+    .rl-doc-article {
+      max-width: 820px;
+      margin: 0 auto;
+      line-height: 1.7;
+      color: var(--rl-ink);
+    }
+
+    /* Document Blocks */
+    .rl-block {
+      position: relative;
+      padding: 4px 34px 4px 6px;
+      margin-bottom: 8px;
+      border-radius: 6px;
+      transition: background 0.15s ease;
+    }
+    .rl-block:hover {
+      background: rgba(255, 255, 255, 0.025);
+    }
+    .rl-block.rl-highlighted {
+      background: var(--rl-accent-soft);
+      box-shadow: inset 0 0 0 1px var(--rl-accent);
+    }
+
+    /* Markdown Rendering within Blocks */
+    .rl-block h1, .rl-block h2, .rl-block h3, .rl-block h4 {
+      font-weight: 600;
+      color: var(--rl-ink);
+      margin: 12px 0 6px;
+      letter-spacing: -0.01em;
+    }
+    .rl-block h1 { font-size: 18px; border-bottom: 1px solid var(--rl-line); padding-bottom: 4px; }
+    .rl-block h2 { font-size: 16px; }
+    .rl-block h3 { font-size: 14px; }
+    .rl-block h4 { font-size: 13px; }
+    .rl-block p { margin: 6px 0; }
+    .rl-block ul, .rl-block ol { padding-left: 22px; margin: 6px 0; }
+    .rl-block li { margin: 2px 0; }
+    .rl-block code {
+      font-family: var(--rl-font-mono);
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--rl-line);
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: var(--rl-ink);
+    }
+    .rl-block pre {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--rl-line);
+      border-radius: 6px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      margin: 8px 0;
+    }
+    .rl-block pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .rl-block blockquote {
+      border-left: 3px solid var(--rl-line-2);
+      padding-left: 10px;
+      color: var(--rl-ink-2);
+      margin: 8px 0;
+      font-style: italic;
+    }
+    .rl-block table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 8px 0;
+      font-size: 12.5px;
+    }
+    .rl-block th, .rl-block td {
+      border: 1px solid var(--rl-line);
+      padding: 6px 10px;
+      text-align: left;
+    }
+    .rl-block th {
+      background: rgba(255, 255, 255, 0.03);
+      font-weight: 600;
+    }
+    .rl-block hr {
+      border: 0;
+      border-top: 1px solid var(--rl-line);
+      margin: 14px 0;
+    }
+    .rl-block a {
+      color: var(--rl-accent);
+      text-decoration: underline;
+    }
+
+    /* Search Match Highlight */
+    .rl-search-match {
+      background-color: rgba(245, 158, 11, 0.35);
+      border-radius: 2px;
+    }
+    .rl-search-match.active {
+      background-color: var(--rl-warning);
+      color: #000;
+      font-weight: 600;
+    }
+
+    /* Block Marker Gutter */
+    .rl-block-markers {
+      position: absolute;
+      right: 4px;
+      top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rl-marker-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid var(--marker-color, var(--rl-accent));
+      background: var(--marker-soft, var(--rl-accent-soft));
+      color: var(--marker-color, var(--rl-accent));
+      font-size: 12px;
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0;
+      transition: transform 0.1s ease;
+    }
+    .rl-marker-btn:hover {
+      transform: scale(1.12);
+    }
+    .rl-marker-btn.resolved {
+      opacity: 0.45;
+      border-style: dashed;
+    }
+
+    /* Floating Selection Pill */
+    .rl-selection-pill {
+      position: fixed;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--rl-line-2);
+      background: var(--rl-card-elevated);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      font-size: 12px;
+      user-select: none;
+    }
+    .rl-selection-pill button {
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 5px;
+      color: var(--btn-color);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .rl-selection-pill button:hover {
+      background: var(--btn-soft);
+    }
+    .rl-selection-pill .divider {
+      width: 1px;
+      height: 14px;
+      background: var(--rl-line);
+      margin: 0 2px;
+    }
+
+    /* Right Sidebar: Annotations Panel */
+    .rl-side-panel {
+      width: 360px;
+      flex: 0 0 360px;
+      background: var(--rl-panel);
+      border-left: 1px solid var(--rl-line);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      transition: width 0.2s ease;
+    }
+    .rl-side-panel.collapsed {
+      width: 0;
+      flex-basis: 0;
+      overflow: hidden;
+      border-left: 0;
+    }
+
+    .rl-side-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--rl-line);
+      background: var(--rl-panel);
+      flex-shrink: 0;
+    }
+    .rl-side-title {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--rl-ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Filter Tabs */
+    .rl-filter-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--rl-line);
+      background: var(--rl-panel);
+      flex-shrink: 0;
+    }
+    .rl-tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--rl-ink-2);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .rl-tab-btn:hover {
+      color: var(--rl-ink);
+      background: var(--rl-line);
+    }
+    .rl-tab-btn.active {
+      color: var(--rl-ink);
+      background: var(--rl-card);
+      font-weight: 600;
+    }
+
+    /* Batch Selection Toolbar in Sidebar */
+    .rl-batch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: rgba(0, 0, 0, 0.15);
+      border-bottom: 1px solid var(--rl-line);
+      font-size: 11px;
+      color: var(--rl-ink-2);
+      flex-shrink: 0;
+    }
+
+    /* Annotation Cards List */
+    .rl-cards-scroll {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rl-empty-state {
+      padding: 40px 16px;
+      text-align: center;
+      color: var(--rl-ink-3);
+      font-size: 12px;
+    }
+
+    /* Individual Annotation Card */
+    .rl-card {
+      background: var(--rl-card);
+      border: 1px solid var(--rl-line);
+      border-left: 3px solid var(--card-color, var(--rl-accent));
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .rl-card:hover {
+      border-color: var(--rl-line-2);
+      border-left-color: var(--card-color, var(--rl-accent));
+      background: var(--rl-card-elevated);
+    }
+    .rl-card.active-card {
+      border-color: var(--rl-accent);
+      box-shadow: 0 0 0 1px var(--rl-accent);
+    }
+    .rl-card.resolved-card {
+      opacity: 0.65;
+    }
+
+    .rl-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .rl-card-kind {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 600;
+      color: var(--card-color, var(--rl-accent));
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .rl-card-block-badge {
+      font-family: var(--rl-font-mono);
+      font-size: 10px;
+      color: var(--rl-ink-3);
+      background: rgba(255, 255, 255, 0.04);
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .rl-quote-box {
+      font-size: 11.5px;
+      color: var(--rl-ink-2);
+      border-left: 2px solid var(--rl-line-2);
+      padding-left: 8px;
+      margin: 2px 0;
+      font-style: italic;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      word-break: break-word;
+    }
+
+    .rl-note-body {
+      font-size: 12.5px;
+      color: var(--rl-ink);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .rl-status-tag {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      font-weight: 500;
+      margin-left: auto;
+    }
+    .rl-status-tag.pending {
+      background: var(--rl-warning-soft);
+      color: var(--rl-warning);
+      border: 1px solid var(--rl-warning);
+    }
+    .rl-status-tag.sent {
+      background: var(--rl-green-soft);
+      color: var(--rl-green);
+    }
+    .rl-status-tag.resolved {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--rl-ink-3);
+    }
+    .rl-status-tag.open {
+      color: var(--rl-accent);
+    }
+
+    .rl-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 4px;
+      padding-top: 6px;
+      border-top: 1px solid var(--rl-line);
+      font-size: 11px;
+    }
+    .rl-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    /* Inline Note Editor (Drafting / Editing) */
+    .rl-editor-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--rl-card-elevated);
+      border: 1px solid var(--rl-accent);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .rl-editor-textarea {
+      width: 100%;
+      min-height: 72px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--rl-line);
+      border-radius: 6px;
+      color: var(--rl-ink);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 8px;
+      resize: vertical;
+      outline: none;
+    }
+    .rl-editor-textarea:focus {
+      border-color: var(--rl-accent);
+    }
+    .rl-editor-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Modal / Popover overlay for new draft */
+    .rl-popover-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .rl-popover-card {
+      width: min(520px, 92vw);
+      background: var(--rl-panel);
+      border: 1px solid var(--rl-line-2);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Toast Notification */
+    .rl-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--rl-card-elevated);
+      border: 1px solid var(--rl-line-2);
+      color: var(--rl-ink);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="rl-header">
+      <div class="rl-brand">
+        <span class="rl-brand-dot">🔴</span>
+        <span>Redline Review</span>
+      </div>
+
+      <div class="rl-doc-meta">
+        <span id="docPath" class="rl-path-pill" title="文档路径">—</span>
+        <span id="sessionMeta" class="rl-session-pill">—</span>
+      </div>
+
+      <!-- Search Toolbar -->
+      <div class="rl-search-bar">
+        <input type="text" id="searchInput" class="rl-search-input" placeholder="搜索正文 (Enter 下一个)..." aria-label="搜索正文">
+        <span id="searchCount" class="rl-search-count">0/0</span>
+        <button id="searchPrevBtn" class="rl-btn-icon" title="上一个 (Shift+Enter)" disabled>↑</button>
+        <button id="searchNextBtn" class="rl-btn-icon" title="下一个 (Enter)" disabled>↓</button>
+      </div>
+
+      <!-- Actions -->
+      <div class="rl-header-actions">
+        <span id="statusBadge" class="rl-badge readonly">只读</span>
+        <span id="openCountBadge" class="rl-badge open" style="display:none;">0 开放</span>
+        <button id="retryPendingBtn" class="rl-btn rl-btn-warning" style="display:none;">重试待发送批次</button>
+        <button id="batchSendBtn" class="rl-btn rl-btn-primary" disabled>批量发送 (0)</button>
+        <button id="toggleSidebarBtn" class="rl-btn rl-btn-outline" title="展开/收起批注面板">批注面板 💬</button>
+      </div>
+    </header>
+
+    <!-- Alert / Banner Stack -->
+    <div id="alertStack" class="rl-alert-stack" style="display:none;">
+      <div id="conflictAlert" class="rl-alert rl-alert-warning" style="display:none;">
+        <span id="conflictText">⚠️ 文档或批注在外部被修改，请选择合并或重新加载。</span>
+        <div style="display:flex; gap:6px;">
+          <button id="mergeConflictBtn" class="rl-btn rl-btn-outline" style="font-size:11px; padding:3px 8px;">合并最新并保存</button>
+          <button id="discardConflictBtn" class="rl-btn rl-btn-ghost" style="font-size:11px; padding:3px 8px;">放弃本地并重新加载</button>
+        </div>
+      </div>
+
+      <div id="pendingAlert" class="rl-alert rl-alert-warning" style="display:none;">
+        <span id="pendingText">上一批批注尚未确认发送。新批注暂缓发送，请点击右上角「重试待发送批次」。</span>
+      </div>
+
+      <div id="errorAlert" class="rl-alert rl-alert-danger" style="display:none;">
+        <span id="errorText"></span>
+        <button class="rl-btn-icon" onclick="document.getElementById('errorAlert').style.display='none'">✕</button>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="rl-workspace">
+      <!-- Document Scroll Area -->
+      <div id="docPane" class="rl-doc-pane">
+        <article id="docContent" class="rl-doc-article">
+          <div class="rl-empty-state">正在载入文档…</div>
+        </article>
+      </div>
+
+      <!-- Right Annotations Sidebar -->
+      <aside id="sidePanel" class="rl-side-panel">
+        <div class="rl-side-head">
+          <div class="rl-side-title">
+            <span>批注列表</span>
+            <span id="sideCountBadge" class="rl-badge" style="font-size:10px;">0</span>
+          </div>
+          <button id="closeSidebarBtn" class="rl-btn-icon" title="收起面板">✕</button>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="rl-filter-tabs">
+          <button class="rl-tab-btn active" data-filter="all">全部 (<span id="countAll">0</span>)</button>
+          <button class="rl-tab-btn" data-filter="open">开放 (<span id="countOpen">0</span>)</button>
+          <button class="rl-tab-btn" data-filter="pending">待发送 (<span id="countPending">0</span>)</button>
+          <button class="rl-tab-btn" data-filter="resolved">已解决 (<span id="countResolved">0</span>)</button>
+        </div>
+
+        <!-- Batch Selection Toolbar -->
+        <div class="rl-batch-bar">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="selectAllOpenCheckbox">
+            <span>全选当前开放批注</span>
+          </label>
+          <span id="selectedCountText">已选 0 项</span>
+        </div>
+
+        <!-- Cards Scrollable Container -->
+        <div id="cardsList" class="rl-cards-scroll">
+          <div class="rl-empty-state">暂无批注。在正文中划选文字即可添加批注。</div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Floating Selection Pill (Populated when user selects text) -->
+    <div id="selectionPill" class="rl-selection-pill" style="display:none;">
+      <button type="button" data-kind="comment" style="--btn-color:var(--rl-comment); --btn-soft:var(--rl-comment-soft);">
+        <span>◆</span> 批注
+      </button>
+      <div class="divider"></div>
+      <button type="button" data-kind="question" style="--btn-color:var(--rl-question); --btn-soft:var(--rl-question-soft);">
+        <span>◇</span> 提问
+      </button>
+      <div class="divider"></div>
+      <button type="button" data-kind="change" style="--btn-color:var(--rl-change); --btn-soft:var(--rl-change-soft);">
+        <span>✎</span> 修改请求
+      </button>
+    </div>
+
+    <!-- Modal / Popover for New Draft Annotation -->
+    <div id="draftModal" class="rl-popover-overlay" style="display:none;">
+      <div class="rl-popover-card">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <div id="modalKindHeader" class="rl-card-kind">◆ 批注</div>
+          <button id="modalCloseBtn" class="rl-btn-icon">✕</button>
+        </div>
+        <div id="modalQuoteBox" class="rl-quote-box"></div>
+        <textarea id="modalNoteInput" class="rl-editor-textarea" placeholder="输入批注、问题或修改请求详情…" rows="3"></textarea>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <button id="modalCancelBtn" class="rl-btn rl-btn-ghost">取消</button>
+          <div style="display:flex; gap:8px;">
+            <button id="modalSaveDraftBtn" class="rl-btn rl-btn-outline">仅保存批注</button>
+            <button id="modalSendDirectBtn" class="rl-btn rl-btn-primary">发送并执行</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* --- Constants & Visual Map --- */
+      const KINDS = {
+        comment: { label: 'comment', short: '◆', color: 'var(--rl-comment)', soft: 'var(--rl-comment-soft)' },
+        question: { label: 'question', short: '◇', color: 'var(--rl-question)', soft: 'var(--rl-question-soft)' },
+        change: { label: 'change request', short: '✎', color: 'var(--rl-change)', soft: 'var(--rl-change-soft)' },
+      };
+
+      /* --- Ticket & State --- */
+      // Ticket read ONLY from URL search parameters. Session state kept in memory.
+      const urlParams = new URLSearchParams(window.location.search);
+      const ticket = urlParams.get('ticket');
+
+      const state = {
+        ticket: ticket,
+        session: null,        // { path, sessionId, kind, roomId, botId }
+        document: null,       // { path, content, revision }
+        serverItems: [],      // remote items from GET annotations
+        localItems: [],       // working copy of items
+        baseRevision: '',     // baseline revision
+        writable: true,
+        conflict: false,
+        saving: false,
+        sending: false,
+        activeFilter: 'all',  // 'all' | 'open' | 'pending' | 'resolved'
+        selectedItemIds: new Set(),
+        searchQuery: '',
+        searchMatches: [],    // [{ el, text }]
+        activeSearchIndex: -1,
+        activeDraft: null,    // draft object when modal is open
+        editingItemId: null,  // id of item currently editing inline in sidebar
+      };
+
+      /* --- DOM Elements --- */
+      const el = {
+        docPath: document.getElementById('docPath'),
+        sessionMeta: document.getElementById('sessionMeta'),
+        statusBadge: document.getElementById('statusBadge'),
+        openCountBadge: document.getElementById('openCountBadge'),
+        batchSendBtn: document.getElementById('batchSendBtn'),
+        retryPendingBtn: document.getElementById('retryPendingBtn'),
+        toggleSidebarBtn: document.getElementById('toggleSidebarBtn'),
+        closeSidebarBtn: document.getElementById('closeSidebarBtn'),
+        sidePanel: document.getElementById('sidePanel'),
+        alertStack: document.getElementById('alertStack'),
+        conflictAlert: document.getElementById('conflictAlert'),
+        conflictText: document.getElementById('conflictText'),
+        mergeConflictBtn: document.getElementById('mergeConflictBtn'),
+        discardConflictBtn: document.getElementById('discardConflictBtn'),
+        pendingAlert: document.getElementById('pendingAlert'),
+        pendingText: document.getElementById('pendingText'),
+        errorAlert: document.getElementById('errorAlert'),
+        errorText: document.getElementById('errorText'),
+        docPane: document.getElementById('docPane'),
+        docContent: document.getElementById('docContent'),
+        cardsList: document.getElementById('cardsList'),
+        sideCountBadge: document.getElementById('sideCountBadge'),
+        countAll: document.getElementById('countAll'),
+        countOpen: document.getElementById('countOpen'),
+        countPending: document.getElementById('countPending'),
+        countResolved: document.getElementById('countResolved'),
+        selectAllOpenCheckbox: document.getElementById('selectAllOpenCheckbox'),
+        selectedCountText: document.getElementById('selectedCountText'),
+        selectionPill: document.getElementById('selectionPill'),
+        searchInput: document.getElementById('searchInput'),
+        searchCount: document.getElementById('searchCount'),
+        searchPrevBtn: document.getElementById('searchPrevBtn'),
+        searchNextBtn: document.getElementById('searchNextBtn'),
+        draftModal: document.getElementById('draftModal'),
+        modalKindHeader: document.getElementById('modalKindHeader'),
+        modalQuoteBox: document.getElementById('modalQuoteBox'),
+        modalNoteInput: document.getElementById('modalNoteInput'),
+        modalCloseBtn: document.getElementById('modalCloseBtn'),
+        modalCancelBtn: document.getElementById('modalCancelBtn'),
+        modalSaveDraftBtn: document.getElementById('modalSaveDraftBtn'),
+        modalSendDirectBtn: document.getElementById('modalSendDirectBtn'),
+        toastContainer: document.getElementById('toastContainer'),
+      };
+
+      /* --- Lightweight, Offline-Safe Markdown Renderer --- */
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function sanitizeUrl(rawUrl) {
+        const trimmed = (rawUrl || '').trim();
+        if (/^(https?:\/\/|\/|\.\/|\.\.\/|#)/i.test(trimmed)) {
+          return trimmed;
+        }
+        if (/^[^:/?#\s]+(\/[^:/?#\s]+)*(?:[?#].*)?$/i.test(trimmed)) {
+          return trimmed;
+        }
+        return null;
+      }
+
+      function renderInline(text) {
+        let out = escapeHtml(text);
+        // Code
+        out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+        // Bold + Italic
+        out = out.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+        out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+        out = out.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+        // Links: restrict to https, http, relative paths, or #
+        out = out.replace(/\[([^\]]+)\]\(((?:[^\s()]+|\([^\s()]+\))*)\)/g, (match, label, href) => {
+          const safe = sanitizeUrl(href);
+          if (safe) {
+            return `<a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+          }
+          return `<span>${label}</span>`;
+        });
+        return out;
+      }
+
+      function splitMarkdownBlocks(content) {
+        return content ? content.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/) : [];
+      }
+
+      function annotationBlock(item, blocks, restoreLegacyAnchors) {
+        const quote = item.quote?.replace(/\r\n?/g, '\n');
+        if (!restoreLegacyAnchors || !quote || blocks[item.block]?.includes(quote)) return item.block;
+        const matches = blocks.flatMap((block, index) => block.includes(quote) ? [index] : []);
+        return matches.length === 1 ? matches[0] : item.block;
+      }
+
+      function renderMarkdownBlock(blockText) {
+        const text = blockText.trim();
+        if (!text) return '';
+
+        // Fenced code blocks
+        if (text.startsWith('```')) {
+          const lines = text.split('\n');
+          const codeContent = lines.slice(1, lines[lines.length - 1].startsWith('```') ? -1 : undefined).join('\n');
+          return `<pre><code>${escapeHtml(codeContent)}</code></pre>`;
+        }
+
+        // Horizontal rule
+        if (/^(\*\*\*|---|___)$/.test(text)) {
+          return '<hr>';
+        }
+
+        // Headings
+        const hMatch = text.match(/^(#{1,6})\s+(.*)$/);
+        if (hMatch) {
+          const level = hMatch[1].length;
+          return `<h${level}>${renderInline(hMatch[2])}</h${level}>`;
+        }
+
+        // Blockquote
+        if (text.startsWith('>')) {
+          const quoteLines = text.split('\n').map(l => l.replace(/^>\s?/, '')).join('\n');
+          return `<blockquote>${renderInline(quoteLines)}</blockquote>`;
+        }
+
+        // Tables
+        const lines = text.split('\n');
+        if (lines.length >= 2 && lines[0].includes('|') && /^\s*\|?\s*:?-+:?\s*\|/.test(lines[1])) {
+          const parseRow = r => r.split('|').map(c => c.trim()).filter((c, i, a) => !(i === 0 && c === '') && !(i === a.length - 1 && c === ''));
+          const headers = parseRow(lines[0]);
+          let html = '<table><thead><tr>';
+          headers.forEach(h => { html += `<th>${renderInline(h)}</th>`; });
+          html += '</tr></thead><tbody>';
+          for (let i = 2; i < lines.length; i++) {
+            if (!lines[i].includes('|')) continue;
+            const cells = parseRow(lines[i]);
+            html += '<tr>';
+            cells.forEach(c => { html += `<td>${renderInline(c)}</td>`; });
+            html += '</tr>';
+          }
+          html += '</tbody></table>';
+          return html;
+        }
+
+        // Bullet / Ordered List
+        if (/^(\*|-|\+|\d+\.)\s+/.test(lines[0])) {
+          const isOrdered = /^\d+\.\s+/.test(lines[0]);
+          const tag = isOrdered ? 'ol' : 'ul';
+          let html = `<${tag}>`;
+          lines.forEach(l => {
+            const itemText = l.replace(/^(\*|-|\+|\d+\.)\s+/, '');
+            html += `<li>${renderInline(itemText)}</li>`;
+          });
+          html += `</${tag}>`;
+          return html;
+        }
+
+        // Plain paragraph
+        return `<p>${renderInline(text)}</p>`;
+      }
+
+      /* --- Utility Functions --- */
+      function showToast(msg, duration = 3000) {
+        const toast = document.createElement('div');
+        toast.className = 'rl-toast';
+        toast.textContent = msg;
+        el.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.3s ease';
+          setTimeout(() => toast.remove(), 300);
+        }, duration);
+      }
+
+      function showError(msg) {
+        if (!msg) {
+          el.errorAlert.style.display = 'none';
+          return;
+        }
+        el.errorText.textContent = msg;
+        el.errorAlert.style.display = 'flex';
+        el.alertStack.style.display = 'flex';
+      }
+
+      function blockQuote(blockText, selection) {
+        if (!blockText) return selection.slice(0, 160);
+        const exact = blockText.indexOf(selection);
+        if (exact >= 0) return selection;
+        const head = selection.slice(0, 40);
+        const partial = head.length > 12 ? blockText.indexOf(head) : -1;
+        if (partial >= 0) return blockText.slice(partial, partial + Math.max(selection.length, head.length));
+        return selection.slice(0, 160);
+      }
+
+      function buildBatchMessage(docPath, items) {
+        const head = `🔴 redline — review of ${docPath} (${items.length} notes):`;
+        const body = items.map((annotation, index) => {
+          const kind = KINDS[annotation.kind] || KINDS.comment;
+          return `${index + 1}. [${kind.label}] selection: "${annotation.quote}"\n   → ${annotation.note}`;
+        });
+        return [head, ...body].join('\n');
+      }
+
+      function nextSubmissionId() {
+        const uuid = (window.crypto && typeof crypto.randomUUID === 'function')
+          ? crypto.randomUUID()
+          : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+              const r = Math.random() * 16 | 0;
+              return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+            });
+        return 'redline-session-' + uuid;
+      }
+
+      function mergeAnnotationItems(baseItems, localItems, remoteItems) {
+        const baseById = new Map((baseItems || []).map(i => [i.id, i]));
+        const localById = new Map((localItems || []).map(i => [i.id, i]));
+        const remoteIds = new Set((remoteItems || []).map(i => i.id));
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+        const merged = (remoteItems || []).map(remote => {
+          const local = localById.get(remote.id);
+          const base = baseById.get(remote.id);
+          return local && (!base || !same(local, base)) ? local : remote;
+        });
+
+        for (const local of (localItems || [])) {
+          if (!remoteIds.has(local.id)) merged.push(local);
+        }
+        return merged;
+      }
+
+      function findPendingSubmission(items) {
+        const pending = (items || []).filter(item => item.delivery_status === 'pending');
+        if (!pending.length) return null;
+
+        const subIds = new Set(pending.map(i => i.submission_id).filter(Boolean));
+        if (subIds.size !== 1 || pending.some(i => typeof i.submission_id !== 'string' || !i.submission_id.trim())) {
+          throw new Error('存在多个不同或无效的待发送批次 ID，需单独处理或人工复核');
+        }
+
+        const first = pending[0];
+        const subId = first.submission_id;
+        const text = first.submission_text;
+        if (typeof text !== 'string' || !text.trim()) {
+          throw new Error('待发送批次缺失不可变的提交文本 (submission_text)');
+        }
+        if (pending.some(i => i.submission_text !== text)) {
+          throw new Error('待发送批次的提交文本不一致，无法安全合并重试');
+        }
+
+        const sessionId = first.submission_session_id;
+        if (typeof sessionId !== 'string' || !sessionId.trim() || pending.some(i => i.submission_session_id !== sessionId)) {
+          throw new Error('待发送批次的目标会话 ID 不一致或缺失，无法安全重试');
+        }
+
+        return {
+          id: subId,
+          text: text,
+          sessionId: sessionId,
+          items: pending,
+          ids: pending.map(i => i.id),
+        };
+      }
+
+      /* --- API Requests (Same-origin) --- */
+      async function apiFetch(endpoint, options = {}) {
+        const url = `/api/dsh-redline/${endpoint}`;
+        const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+        const response = await fetch(url, { ...options, headers });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const err = new Error(data.error || `HTTP ${response.status}`);
+          err.status = response.status;
+          err.data = data;
+          throw err;
+        }
+        return data;
+      }
+
+      /* --- Data Operations --- */
+      async function loadInitial() {
+        if (!ticket) {
+          state.initError = true;
+          state.writable = false;
+          showError('缺少 ticket 参数，无法建立审阅连接，发送已禁用。');
+          updateHeaderStatus();
+          return;
+        }
+
+        try {
+          // 1. GET open?ticket - Must succeed and return valid sessionId!
+          const session = await apiFetch(`open?ticket=${encodeURIComponent(ticket)}`);
+          if (!session || typeof session.sessionId !== 'string' || !session.sessionId.trim()) {
+            throw new Error('服务端未返回有效的会话绑定 (sessionId)');
+          }
+          state.session = session;
+          el.sessionMeta.textContent = `Session: ${session.sessionId}`;
+
+          // 2. GET document?ticket
+          const docRes = await apiFetch(`document?ticket=${encodeURIComponent(ticket)}`);
+          state.document = docRes;
+          el.docPath.textContent = docRes.path || '—';
+          el.docPath.title = docRes.path || '';
+
+          // 3. GET annotations?ticket
+          const annRes = await apiFetch(`annotations?ticket=${encodeURIComponent(ticket)}`);
+          state.serverItems = Array.isArray(annRes.items) ? annRes.items : [];
+          state.localItems = [...state.serverItems];
+          state.baseRevision = annRes.revision || docRes.revision || '';
+          state.writable = annRes.writable !== false;
+
+          renderDocument();
+          renderAnnotations();
+          checkPendingState();
+          updateHeaderStatus();
+        } catch (err) {
+          state.initError = true;
+          state.writable = false; // Disable all edits & sends if initialization fails!
+          showError(`初始化失败: ${err.message}。发送已禁用。`);
+          updateHeaderStatus();
+        }
+      }
+
+      async function saveAnnotationsToServer(newItems, expectedRev) {
+        if (!ticket) return false;
+        state.saving = true;
+        try {
+          const rev = expectedRev || state.baseRevision;
+          const res = await apiFetch('annotations', {
+            method: 'POST',
+            body: JSON.stringify({
+              ticket: ticket,
+              items: newItems,
+              expectedRevision: rev,
+            }),
+          });
+          if (res && res.revision) {
+            state.baseRevision = res.revision;
+            state.serverItems = [...newItems];
+            state.localItems = [...newItems];
+            state.conflict = false;
+            el.conflictAlert.style.display = 'none';
+            renderAnnotations();
+            updateHeaderStatus();
+            return true;
+          }
+          return false;
+        } catch (err) {
+          if (err.status === 409) {
+            state.conflict = true;
+            el.conflictAlert.style.display = 'flex';
+            el.alertStack.style.display = 'flex';
+          } else {
+            showError(`保存批注失败: ${err.message}`);
+          }
+          return false;
+        } finally {
+          state.saving = false;
+        }
+      }
+
+      /* --- Polling (Every 3 seconds) --- */
+      let pollTimer = null;
+      function startPolling() {
+        pollTimer = setInterval(async () => {
+          if (!ticket || state.saving || state.sending || state.activeDraft) return;
+          try {
+            const [docRes, annRes] = await Promise.all([
+              apiFetch(`document?ticket=${encodeURIComponent(ticket)}`),
+              apiFetch(`annotations?ticket=${encodeURIComponent(ticket)}`),
+            ]);
+
+            // Check writable state
+            const prevWritable = state.writable;
+            state.writable = annRes.writable !== false;
+            if (prevWritable !== state.writable) {
+              updateHeaderStatus();
+              renderAnnotations();
+            }
+
+            // If document content changed
+            if (docRes.content !== state.document?.content) {
+              state.document = docRes;
+              renderDocument();
+            }
+
+            // If annotations revision changed remotely
+            if (annRes.revision && annRes.revision !== state.baseRevision) {
+              const hasLocalEdits = JSON.stringify(state.localItems) !== JSON.stringify(state.serverItems);
+              if (hasLocalEdits) {
+                // Conflict!
+                state.conflict = true;
+                el.conflictAlert.style.display = 'flex';
+                el.alertStack.style.display = 'flex';
+              } else {
+                // Sync clean remote
+                state.serverItems = Array.isArray(annRes.items) ? annRes.items : [];
+                state.localItems = [...state.serverItems];
+                state.baseRevision = annRes.revision;
+                renderAnnotations();
+                checkPendingState();
+                updateHeaderStatus();
+              }
+            }
+          } catch (e) {
+            // Background polling fail gracefully
+          }
+        }, 3000);
+      }
+
+      /* --- Sending & Retry Protocol --- */
+      function checkPendingState() {
+        const pending = findPendingSubmission(state.localItems);
+        if (pending) {
+          el.pendingAlert.style.display = 'flex';
+          el.alertStack.style.display = 'flex';
+          el.pendingText.textContent = `上一批批注尚未确认发送 (ID: ${pending.id})。新批注暂缓发送。请点击右上角「重试待发送批次」。`;
+          el.retryPendingBtn.style.display = 'inline-flex';
+          el.retryPendingBtn.disabled = state.sending;
+        } else {
+          el.pendingAlert.style.display = 'none';
+          el.retryPendingBtn.style.display = 'none';
+        }
+      }
+
+      async function sendAnnotations(itemsToSend) {
+        if (!itemsToSend || !itemsToSend.length) return false;
+        if (!state.writable) {
+          showError('当前窗口无文档写入权限，无法发送批注。');
+          return false;
+        }
+        if (findPendingSubmission(state.localItems)) {
+          showError('当前存在未确认发送的批注批次，请先重试上一批。');
+          return false;
+        }
+        if (state.sending) return false;
+
+        const subId = nextSubmissionId();
+        const msgText = buildBatchMessage(state.document?.path || 'document.md', itemsToSend);
+        const sendingIds = new Set(itemsToSend.map(i => i.id));
+
+        // 1. Mark as pending and persist to annotations FIRST
+        const updatedWithPending = state.localItems.map(item => {
+          if (sendingIds.has(item.id)) {
+            return {
+              ...item,
+              delivery_status: 'pending',
+              submission_id: subId,
+              submission_text: msgText,
+              submission_session_id: state.session?.sessionId || '',
+            };
+          }
+          return item;
+        });
+
+        state.sending = true;
+        updateHeaderStatus();
+        showToast('正在暂存待发送批次…');
+
+        const savedPending = await saveAnnotationsToServer(updatedWithPending, state.baseRevision);
+        if (!savedPending) {
+          state.sending = false;
+          updateHeaderStatus();
+          showError('未能成功将待发送批次持久化到批注文件，已暂停发送。');
+          return false;
+        }
+
+        // 2. Call POST submit
+        showToast('正在发送批注至目标会话…');
+        try {
+          const submitRes = await apiFetch('submit', {
+            method: 'POST',
+            body: JSON.stringify({
+              ticket: ticket,
+              submissionId: subId,
+              text: msgText,
+            }),
+          });
+
+          if (!submitRes || !submitRes.ok) {
+            throw new Error('服务端未确认接收该审阅批次');
+          }
+
+          // 3. Confirmed by server! Now mark as 'sent'
+          const confirmedItems = state.localItems.map(item => {
+            if (sendingIds.has(item.id)) {
+              const next = { ...item };
+              delete next.delivery_status;
+              delete next.submission_id;
+              delete next.submission_text;
+              delete next.submission_session_id;
+              next.status = item.status === 'resolved' ? 'resolved' : 'sent';
+              return next;
+            }
+            return item;
+          });
+
+          const savedSent = await saveAnnotationsToServer(confirmedItems, state.baseRevision);
+          if (!savedSent) {
+            state.localItems = updatedWithPending;
+            renderAnnotations();
+            checkPendingState();
+            showError('服务端已确认接收审阅提交，但保存已发送状态 (sent) 失败。批注已保留待确认状态，请点击「重试待发送批次」或重新保存。');
+            return false;
+          }
+          showToast(`成功发送 ${itemsToSend.length} 条批注并标记为 sent！`);
+          state.selectedItemIds.clear();
+          renderAnnotations();
+          checkPendingState();
+          return true;
+        } catch (err) {
+          showError(`发送未被确认: ${err.message}。批注已稳定保留为 pending 状态，可点击「重试」。`);
+          checkPendingState();
+          return false;
+        } finally {
+          state.sending = false;
+          updateHeaderStatus();
+        }
+      }
+
+      async function retryPending() {
+        const pending = findPendingSubmission(state.localItems);
+        if (!pending) return;
+        if (!state.writable) {
+          showError('当前窗口无文档写入权限，无法重试发送。');
+          return;
+        }
+        state.sending = true;
+        updateHeaderStatus();
+        showToast(`正在重试待发送批次 (${pending.id})…`);
+
+        try {
+          const submitRes = await apiFetch('submit', {
+            method: 'POST',
+            body: JSON.stringify({
+              ticket: ticket,
+              submissionId: pending.id,
+              text: pending.text,
+            }),
+          });
+
+          if (!submitRes || !submitRes.ok) {
+            throw new Error('重试未获服务端确认');
+          }
+
+          const confirmedItems = state.localItems.map(item => {
+            if (item.delivery_status === 'pending' && item.submission_id === pending.id) {
+              const next = { ...item };
+              delete next.delivery_status;
+              delete next.submission_id;
+              delete next.submission_text;
+              delete next.submission_session_id;
+              next.status = item.status === 'resolved' ? 'resolved' : 'sent';
+              return next;
+            }
+            return item;
+          });
+
+          const savedSent = await saveAnnotationsToServer(confirmedItems, state.baseRevision);
+          if (!savedSent) {
+            renderAnnotations();
+            checkPendingState();
+            showError('服务端已确认接收重试提交，但保存已发送状态 (sent) 失败。批注仍保留待确认状态，可再次重试。');
+            return;
+          }
+          showToast('待发送批次重试成功，已标记为 sent！');
+          renderAnnotations();
+          checkPendingState();
+        } catch (err) {
+          showError(`重试失败: ${err.message}`);
+        } finally {
+          state.sending = false;
+          updateHeaderStatus();
+        }
+      }
+
+      /* --- Rendering Document & Markers --- */
+      function renderDocument() {
+        const content = state.document?.content || '';
+        const blocks = splitMarkdownBlocks(content);
+
+        if (!blocks.length) {
+          el.docContent.innerHTML = '<div class="rl-empty-state">当前文档为空。</div>';
+          return;
+        }
+
+        const annotationsByBlock = new Map();
+        (state.localItems || []).forEach(it => {
+          const index = annotationBlock(it, blocks, content.includes('\r'));
+          const arr = annotationsByBlock.get(index) || [];
+          arr.push(it);
+          annotationsByBlock.set(index, arr);
+        });
+
+        let html = '';
+        blocks.forEach((blockText, index) => {
+          const renderedBlock = renderMarkdownBlock(blockText);
+          const blockAnnotations = annotationsByBlock.get(index) || [];
+
+          let markersHtml = '';
+          if (blockAnnotations.length > 0) {
+            markersHtml = '<div class="rl-block-markers">';
+            blockAnnotations.forEach(it => {
+              const k = KINDS[it.kind] || KINDS.comment;
+              const isResolved = it.status === 'resolved';
+              const safeAnnotationId = escapeHtml(it.id);
+              markersHtml += `
+                <button type="button" class="rl-marker-btn ${isResolved ? 'resolved' : ''}"
+                  style="--marker-color:${k.color}; --marker-soft:${k.soft};"
+                  data-annotation-id="${safeAnnotationId}"
+                  title="${escapeHtml(k.label)}: ${escapeHtml(it.note || it.quote)}">
+                  ${k.short}
+                </button>
+              `;
+            });
+            markersHtml += '</div>';
+          }
+
+          html += `
+            <div class="rl-block" data-block-index="${index}" id="rl-block-${index}">
+              <div class="rl-block-body">${renderedBlock}</div>
+              ${markersHtml}
+            </div>
+          `;
+        });
+
+        el.docContent.innerHTML = html;
+        bindMarkerEvents();
+      }
+
+      function bindMarkerEvents() {
+        el.docContent.querySelectorAll('.rl-marker-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.annotationId;
+            highlightAnnotationCard(id);
+          });
+        });
+      }
+
+      /* --- Selection Handling --- */
+      let selectionAnchor = null;
+
+      function handleTextSelection() {
+        if (!state.writable) {
+          hideSelectionPill();
+          return;
+        }
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed || !sel.rangeCount) {
+          hideSelectionPill();
+          return;
+        }
+
+        const text = sel.toString().trim();
+        if (!text || text.length < 1) {
+          hideSelectionPill();
+          return;
+        }
+
+        const range = sel.getRangeAt(0);
+        let node = range.startContainer;
+        if (node.nodeType === 3) node = node.parentElement;
+        const blockElem = node?.closest('.rl-block');
+        if (!blockElem || !el.docContent.contains(blockElem)) {
+          hideSelectionPill();
+          return;
+        }
+
+        const blockIndex = parseInt(blockElem.dataset.blockIndex, 10);
+        const blocks = splitMarkdownBlocks(state.document?.content);
+        const blockText = blocks[blockIndex] || '';
+        const quote = blockQuote(blockText, text);
+
+        selectionAnchor = { block: blockIndex, quote: quote };
+
+        // The range and fixed toolbar both use the iframe viewport.
+        const rect = range.getBoundingClientRect();
+        const pill = el.selectionPill;
+        pill.style.display = 'flex';
+        const margin = 6;
+        const { width, height } = pill.getBoundingClientRect();
+        const below = rect.bottom + margin;
+        const top = below + height <= window.innerHeight - margin ? below : rect.top - height - margin;
+        pill.style.top = `${Math.max(margin, Math.min(top, window.innerHeight - height - margin))}px`;
+        pill.style.left = `${Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin))}px`;
+      }
+
+      function hideSelectionPill() {
+        el.selectionPill.style.display = 'none';
+      }
+
+      el.docPane.addEventListener('mouseup', handleTextSelection);
+      el.docPane.addEventListener('keyup', handleTextSelection);
+
+      // Selection Pill Button Click -> Open Modal Draft
+      el.selectionPill.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const kind = btn.dataset.kind;
+          openDraftModal(kind);
+          hideSelectionPill();
+        });
+      });
+
+      /* --- Annotation Draft Modal --- */
+      function openDraftModal(kind) {
+        if (!state.writable) {
+          showError('当前窗口无文档写入权限，无法添加批注。');
+          return;
+        }
+        if (!selectionAnchor) return;
+        const k = KINDS[kind] || KINDS.comment;
+        state.activeDraft = {
+          id: `a-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+          kind: kind,
+          block: selectionAnchor.block,
+          quote: selectionAnchor.quote,
+          note: '',
+          status: 'open',
+        };
+
+        el.modalKindHeader.innerHTML = `<span style="color:${k.color}">${k.short}</span> ${k.label}`;
+        el.modalKindHeader.style.color = k.color;
+        el.modalQuoteBox.textContent = `“${selectionAnchor.quote}”`;
+        el.modalNoteInput.value = '';
+        el.draftModal.style.display = 'flex';
+        el.modalNoteInput.focus();
+      }
+
+      function closeDraftModal() {
+        state.activeDraft = null;
+        el.draftModal.style.display = 'none';
+        window.getSelection()?.removeAllRanges();
+      }
+
+      el.modalCloseBtn.addEventListener('click', closeDraftModal);
+      el.modalCancelBtn.addEventListener('click', closeDraftModal);
+
+      el.modalSaveDraftBtn.addEventListener('click', async () => {
+        if (!state.activeDraft) return;
+        const note = el.modalNoteInput.value.trim();
+        if (!note) {
+          showError('请输入批注内容');
+          return;
+        }
+        state.activeDraft.note = note;
+        const nextItems = [...state.localItems, state.activeDraft];
+        closeDraftModal();
+        const saved = await saveAnnotationsToServer(nextItems, state.baseRevision);
+        if (saved) {
+          showToast('批注已保存');
+          renderDocument();
+          renderAnnotations();
+        }
+      });
+
+      el.modalSendDirectBtn.addEventListener('click', async () => {
+        if (!state.activeDraft) return;
+        const note = el.modalNoteInput.value.trim();
+        if (!note) {
+          showError('请输入批注内容');
+          return;
+        }
+        state.activeDraft.note = note;
+        const nextItems = [...state.localItems, state.activeDraft];
+        const draftToSend = state.activeDraft;
+        closeDraftModal();
+
+        // Save locally first then send
+        state.localItems = nextItems;
+        renderDocument();
+        renderAnnotations();
+        await sendAnnotations([draftToSend]);
+      });
+
+      /* --- Rendering Annotations in Sidebar --- */
+      function renderAnnotations() {
+        const items = state.localItems || [];
+
+        // Count stats
+        const openItems = items.filter(i => i.status === 'open' && !i.delivery_status);
+        const pendingItems = items.filter(i => i.delivery_status === 'pending');
+        const resolvedItems = items.filter(i => i.status === 'resolved');
+
+        el.countAll.textContent = items.length;
+        el.countOpen.textContent = openItems.length;
+        el.countPending.textContent = pendingItems.length;
+        el.countResolved.textContent = resolvedItems.length;
+        el.sideCountBadge.textContent = items.length;
+
+        // Filter items
+        let displayItems = items;
+        if (state.activeFilter === 'open') displayItems = items.filter(i => i.status === 'open');
+        else if (state.activeFilter === 'pending') displayItems = items.filter(i => i.delivery_status === 'pending');
+        else if (state.activeFilter === 'resolved') displayItems = items.filter(i => i.status === 'resolved');
+
+        if (!displayItems.length) {
+          el.cardsList.innerHTML = `<div class="rl-empty-state">当前分类下没有批注。</div>`;
+          updateBatchSelectionUI();
+          return;
+        }
+
+        const content = state.document?.content || '';
+        const blocks = splitMarkdownBlocks(content);
+        const restoreLegacyAnchors = content.includes('\r');
+        let html = '';
+        displayItems.forEach(item => {
+          const blockIndex = annotationBlock(item, blocks, restoreLegacyAnchors);
+          const k = KINDS[item.kind] || KINDS.comment;
+          const safeId = escapeHtml(item.id);
+          const isEditing = state.editingItemId === item.id;
+          const isPending = item.delivery_status === 'pending';
+          const isResolved = item.status === 'resolved';
+          const isSent = item.status === 'sent';
+          const isChecked = state.selectedItemIds.has(item.id);
+
+          let statusTag = `<span class="rl-status-tag open">open</span>`;
+          if (isPending) statusTag = `<span class="rl-status-tag pending">pending (待确认)</span>`;
+          else if (isSent) statusTag = `<span class="rl-status-tag sent">sent (已发送)</span>`;
+          else if (isResolved) statusTag = `<span class="rl-status-tag resolved">✓ resolved</span>`;
+
+          html += `
+            <div class="rl-card ${isResolved ? 'resolved-card' : ''}"
+              id="card-${safeId}"
+              data-card-id="${safeId}"
+              style="--card-color:${k.color};">
+              <div class="rl-card-header">
+                <label style="display:flex; align-items:center; gap:6px; cursor:pointer;" onclick="event.stopPropagation()">
+                  ${!isPending && !isResolved ? `<input type="checkbox" class="rl-item-select" data-id="${safeId}" ${isChecked ? 'checked' : ''} ${!state.writable ? 'disabled' : ''}>` : ''}
+                  <span class="rl-card-kind" style="color:${k.color}">${k.short} ${k.label}</span>
+                </label>
+                <span class="rl-card-block-badge">段落 #${blockIndex + 1}</span>
+                ${statusTag}
+              </div>
+
+              <div class="rl-quote-box">“${escapeHtml(item.quote)}”</div>
+
+              ${isEditing && !isPending ? `
+                <div class="rl-editor-box" onclick="event.stopPropagation()">
+                  <textarea class="rl-editor-textarea" id="edit-note-${safeId}">${escapeHtml(item.note)}</textarea>
+                  <div class="rl-editor-footer">
+                    <button class="rl-btn rl-btn-ghost cancel-edit-btn" data-id="${safeId}">取消</button>
+                    <button class="rl-btn rl-btn-primary save-edit-btn" data-id="${safeId}" ${!state.writable ? 'disabled' : ''}>保存修改</button>
+                  </div>
+                </div>
+              ` : `
+                <div class="rl-note-body">${escapeHtml(item.note)}</div>
+              `}
+
+              <div class="rl-card-footer" onclick="event.stopPropagation()">
+                ${state.writable && !isPending ? `<button class="rl-btn-ghost delete-item-btn" style="color:var(--rl-danger);" data-id="${safeId}" title="删除此批注">删除</button>` : '<span></span>'}
+                <div class="rl-card-actions">
+                  ${!isEditing && !isPending && state.writable ? `<button class="rl-btn-ghost edit-item-btn" data-id="${safeId}">编辑</button>` : ''}
+                  ${state.writable && !isPending ? `<button class="rl-btn-ghost toggle-resolve-btn" data-id="${safeId}">${isResolved ? '重开 (Reopen)' : '解决 (Resolve)'}</button>` : ''}
+                  ${!isPending && !isResolved && item.status !== 'sent' && state.writable ? `<button class="rl-btn rl-btn-primary send-single-btn" style="padding:2px 8px; font-size:11px;" data-id="${safeId}">发送</button>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        el.cardsList.innerHTML = html;
+        bindCardEvents(blocks, restoreLegacyAnchors);
+        updateBatchSelectionUI();
+      }
+
+      function bindCardEvents(blocks, restoreLegacyAnchors) {
+        // Card click -> scroll block into view
+        el.cardsList.querySelectorAll('.rl-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const id = card.dataset.cardId;
+            const item = state.localItems.find(i => i.id === id);
+            if (item) {
+              const blockElem = document.getElementById(`rl-block-${annotationBlock(item, blocks, restoreLegacyAnchors)}`);
+              if (blockElem) {
+                blockElem.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                blockElem.classList.add('rl-highlighted');
+                setTimeout(() => blockElem.classList.remove('rl-highlighted'), 1200);
+              }
+            }
+          });
+        });
+
+        // Item selection checkboxes
+        el.cardsList.querySelectorAll('.rl-item-select').forEach(cb => {
+          cb.addEventListener('change', (e) => {
+            const id = cb.dataset.id;
+            if (cb.checked) state.selectedItemIds.add(id);
+            else state.selectedItemIds.delete(id);
+            updateBatchSelectionUI();
+          });
+        });
+
+        // Edit
+        el.cardsList.querySelectorAll('.edit-item-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.id;
+            const item = state.localItems.find(i => i.id === id);
+            if (!item || item.delivery_status === 'pending') {
+              showError('待发送 (pending) 状态的批注不可编辑。');
+              return;
+            }
+            state.editingItemId = id;
+            renderAnnotations();
+          });
+        });
+
+        // Cancel Edit
+        el.cardsList.querySelectorAll('.cancel-edit-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.editingItemId = null;
+            renderAnnotations();
+          });
+        });
+
+        // Save Edit
+        el.cardsList.querySelectorAll('.save-edit-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const item = state.localItems.find(i => i.id === id);
+            if (!item || item.delivery_status === 'pending') {
+              showError('待发送 (pending) 状态的批注不可编辑。');
+              return;
+            }
+            const textarea = document.getElementById(`edit-note-${id}`);
+            const newNote = textarea?.value.trim();
+            if (!newNote) {
+              showError('批注内容不可为空');
+              return;
+            }
+            const updated = state.localItems.map(i => i.id === id ? { ...i, note: newNote } : i);
+            state.editingItemId = null;
+            const saved = await saveAnnotationsToServer(updated, state.baseRevision);
+            if (saved) {
+              showToast('修改已保存');
+              renderAnnotations();
+            }
+          });
+        });
+
+        // Delete
+        el.cardsList.querySelectorAll('.delete-item-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const item = state.localItems.find(i => i.id === id);
+            if (!item || item.delivery_status === 'pending') {
+              showError('待发送 (pending) 状态的批注不可删除，必须先重试提交或等待确认。');
+              return;
+            }
+            const updated = state.localItems.filter(i => i.id !== id);
+            state.selectedItemIds.delete(id);
+            const saved = await saveAnnotationsToServer(updated, state.baseRevision);
+            if (saved) {
+              showToast('批注已删除');
+              renderDocument();
+              renderAnnotations();
+            }
+          });
+        });
+
+        // Toggle Resolve / Reopen
+        el.cardsList.querySelectorAll('.toggle-resolve-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const item = state.localItems.find(i => i.id === id);
+            if (!item || item.delivery_status === 'pending') {
+              showError('待发送 (pending) 状态的批注不可变更解决状态。');
+              return;
+            }
+            const updated = state.localItems.map(i => {
+              if (i.id === id) {
+                return { ...i, status: i.status === 'resolved' ? 'open' : 'resolved' };
+              }
+              return i;
+            });
+            const saved = await saveAnnotationsToServer(updated, state.baseRevision);
+            if (saved) {
+              renderDocument();
+              renderAnnotations();
+            }
+          });
+        });
+
+        // Single Send
+        el.cardsList.querySelectorAll('.send-single-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            const item = state.localItems.find(i => i.id === id);
+            if (item) {
+              await sendAnnotations([item]);
+            }
+          });
+        });
+      }
+
+      function highlightAnnotationCard(annotationId) {
+        // Expand sidebar if collapsed
+        el.sidePanel.classList.remove('collapsed');
+        renderAnnotations();
+        const card = document.getElementById(`card-${annotationId}`);
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          card.classList.add('active-card');
+          setTimeout(() => card.classList.remove('active-card'), 1500);
+        }
+      }
+
+      function updateBatchSelectionUI() {
+        const count = state.selectedItemIds.size;
+        el.selectedCountText.textContent = `已选 ${count} 项`;
+        el.batchSendBtn.textContent = `批量发送 (${count})`;
+        el.batchSendBtn.disabled = !state.writable || count === 0 || state.sending;
+        el.retryPendingBtn.disabled = !state.writable || state.sending;
+      }
+
+      /* --- Filter Tabs Event --- */
+      document.querySelectorAll('.rl-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.rl-tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.activeFilter = btn.dataset.filter;
+          renderAnnotations();
+        });
+      });
+
+      /* --- Select All Checkbox --- */
+      el.selectAllOpenCheckbox.addEventListener('change', () => {
+        const checked = el.selectAllOpenCheckbox.checked;
+        const openItems = state.localItems.filter(i => i.status === 'open' && !i.delivery_status);
+        if (checked) {
+          openItems.forEach(i => state.selectedItemIds.add(i.id));
+        } else {
+          state.selectedItemIds.clear();
+        }
+        renderAnnotations();
+      });
+
+      /* --- Batch Send Button Click --- */
+      el.batchSendBtn.addEventListener('click', async () => {
+        const toSend = state.localItems.filter(i => state.selectedItemIds.has(i.id));
+        if (toSend.length) {
+          await sendAnnotations(toSend);
+        }
+      });
+
+      /* --- Retry Pending Button Click --- */
+      el.retryPendingBtn.addEventListener('click', retryPending);
+
+      /* --- Conflict Resolutions --- */
+      el.mergeConflictBtn.addEventListener('click', async () => {
+        try {
+          const annRes = await apiFetch(`annotations?ticket=${encodeURIComponent(ticket)}`);
+          const remoteItems = Array.isArray(annRes.items) ? annRes.items : [];
+          const merged = mergeAnnotationItems(state.serverItems, state.localItems, remoteItems);
+          const saved = await saveAnnotationsToServer(merged, annRes.revision);
+          if (saved) {
+            showToast('已合并并保存最新版本');
+            renderDocument();
+            renderAnnotations();
+          }
+        } catch (e) {
+          showError(`合并失败: ${e.message}`);
+        }
+      });
+
+      el.discardConflictBtn.addEventListener('click', async () => {
+        try {
+          const annRes = await apiFetch(`annotations?ticket=${encodeURIComponent(ticket)}`);
+          state.serverItems = Array.isArray(annRes.items) ? annRes.items : [];
+          state.localItems = [...state.serverItems];
+          state.baseRevision = annRes.revision;
+          state.conflict = false;
+          el.conflictAlert.style.display = 'none';
+          showToast('已放弃本地修改并重新加载');
+          renderDocument();
+          renderAnnotations();
+        } catch (e) {
+          showError(`重新加载失败: ${e.message}`);
+        }
+      });
+
+      /* --- Search Functionality --- */
+      function performSearch(query) {
+        state.searchQuery = query;
+        state.searchMatches = [];
+        state.activeSearchIndex = -1;
+
+        // Clear existing highlights
+        el.docContent.querySelectorAll('.rl-search-match').forEach(span => {
+          const parent = span.parentNode;
+          parent.replaceChild(document.createTextNode(span.textContent), span);
+          parent.normalize();
+        });
+
+        if (!query.trim()) {
+          el.searchCount.textContent = '0/0';
+          el.searchPrevBtn.disabled = true;
+          el.searchNextBtn.disabled = true;
+          return;
+        }
+
+        const safeRegex = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+        const walker = document.createTreeWalker(el.docContent, NodeFilter.SHOW_TEXT, {
+          acceptNode: node => {
+            if (node.parentElement?.closest('.rl-block-markers')) return NodeFilter.FILTER_REJECT;
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+
+        const textNodes = [];
+        while (walker.nextNode()) textNodes.push(walker.currentNode);
+
+        textNodes.forEach(node => {
+          const text = node.nodeValue;
+          if (!safeRegex.test(text)) return;
+          safeRegex.lastIndex = 0;
+
+          const fragment = document.createDocumentFragment();
+          let lastIdx = 0;
+          let match;
+          while ((match = safeRegex.exec(text)) !== null) {
+            const pre = text.slice(lastIdx, match.index);
+            if (pre) fragment.appendChild(document.createTextNode(pre));
+
+            const span = document.createElement('span');
+            span.className = 'rl-search-match';
+            span.textContent = match[0];
+            fragment.appendChild(span);
+            state.searchMatches.push(span);
+
+            lastIdx = safeRegex.lastIndex;
+          }
+          const post = text.slice(lastIdx);
+          if (post) fragment.appendChild(document.createTextNode(post));
+
+          node.parentNode.replaceChild(fragment, node);
+        });
+
+        if (state.searchMatches.length > 0) {
+          state.activeSearchIndex = 0;
+          highlightActiveSearchMatch();
+          el.searchPrevBtn.disabled = false;
+          el.searchNextBtn.disabled = false;
+        } else {
+          el.searchCount.textContent = '0/0';
+          el.searchPrevBtn.disabled = true;
+          el.searchNextBtn.disabled = true;
+        }
+      }
+
+      function highlightActiveSearchMatch() {
+        state.searchMatches.forEach((span, i) => {
+          if (i === state.activeSearchIndex) span.classList.add('active');
+          else span.classList.remove('active');
+        });
+
+        el.searchCount.textContent = `${state.activeSearchIndex + 1}/${state.searchMatches.length}`;
+        const activeSpan = state.searchMatches[state.activeSearchIndex];
+        if (activeSpan) {
+          activeSpan.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      el.searchInput.addEventListener('input', (e) => {
+        performSearch(e.target.value);
+      });
+
+      el.searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          el.searchInput.value = '';
+          performSearch('');
+        } else if (e.key === 'Enter') {
+          if (!state.searchMatches.length) return;
+          if (e.shiftKey) {
+            state.activeSearchIndex = (state.activeSearchIndex - 1 + state.searchMatches.length) % state.searchMatches.length;
+          } else {
+            state.activeSearchIndex = (state.activeSearchIndex + 1) % state.searchMatches.length;
+          }
+          highlightActiveSearchMatch();
+        }
+      });
+
+      el.searchNextBtn.addEventListener('click', () => {
+        if (!state.searchMatches.length) return;
+        state.activeSearchIndex = (state.activeSearchIndex + 1) % state.searchMatches.length;
+        highlightActiveSearchMatch();
+      });
+
+      el.searchPrevBtn.addEventListener('click', () => {
+        if (!state.searchMatches.length) return;
+        state.activeSearchIndex = (state.activeSearchIndex - 1 + state.searchMatches.length) % state.searchMatches.length;
+        highlightActiveSearchMatch();
+      });
+
+      /* --- Sidebar Toggle --- */
+      function toggleSidebar() {
+        el.sidePanel.classList.toggle('collapsed');
+      }
+      el.toggleSidebarBtn.addEventListener('click', toggleSidebar);
+      el.closeSidebarBtn.addEventListener('click', toggleSidebar);
+
+      /* --- Header Status Badge --- */
+      function updateHeaderStatus() {
+        const openCount = (state.localItems || []).filter(i => i.status === 'open').length;
+        if (openCount > 0) {
+          el.openCountBadge.textContent = `${openCount} 开放`;
+          el.openCountBadge.style.display = 'inline-flex';
+        } else {
+          el.openCountBadge.style.display = 'none';
+        }
+
+        if (state.writable) {
+          el.statusBadge.textContent = '可编辑';
+          el.statusBadge.classList.remove('readonly');
+          el.statusBadge.style.color = 'var(--rl-green)';
+          el.statusBadge.title = '具备写入权限';
+        } else {
+          el.statusBadge.textContent = '只读 (无写入权)';
+          el.statusBadge.classList.add('readonly');
+          el.statusBadge.style.color = '';
+          el.statusBadge.title = '当前窗口无写入权限，编辑和发送已禁用';
+        }
+      }
+
+      /* --- Initialize --- */
+      loadInitial();
+      startPolling();
+
+      // Expose state and core helpers for UI unit verification
+      window.__REDLINE_SESSION_VIEW__ = {
+        state,
+        buildBatchMessage,
+        findPendingSubmission,
+        mergeAnnotationItems,
+        renderMarkdownBlock,
+        blockQuote,
+        nextSubmissionId,
+        sendAnnotations,
+        retryPending,
+        saveAnnotationsToServer,
+      };
+    })();
+  </script>
+</body>
+</html>

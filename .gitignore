@@ -1,0 +1,18 @@
+# Dependencies and local build/test artifacts
+node_modules/
+Temp/
+.tmp*/
+.tmp-*
+*.tgz
+*.log
+
+# Local profile backups, credentials, and review annotations
+profile-package.before.json
+.env
+.env.*
+!.env.example
+*.redline.json
+
+# OS metadata
+.DS_Store
+Thumbs.db
