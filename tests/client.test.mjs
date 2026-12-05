@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { runInNewContext } from 'node:vm'
 
 const source = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8')
-function setup({ desktop = false, latestTurn, originalTurn = () => latestTurn, originalFiles = () => ['handoff.md', 'notes.txt'], groupFetch, sessionsAvailable = true } = {}) {
+function setup({ desktop = false, latestTurn, originalTurn = () => latestTurn, originalFiles = () => ['handoff.md', 'notes.txt'], groupFetch, reportKind, changeFiles = ['notes.md', 'report.md', 'image.png'], sessionsAvailable = true } = {}) {
   let loaded
   let component
   let overlay
@@ -47,12 +47,12 @@ function setup({ desktop = false, latestTurn, originalTurn = () => latestTurn, o
   const doc = { baseURI: desktop ? 'dsh-app://app/' : 'http://127.0.0.1:62873/', body }
   const fetch = async (url, options) => {
     calls.push({ url, body: options?.body ? JSON.parse(options.body) : null, keepalive: options?.keepalive })
-    if (url.startsWith('api/changes.summary')) return { ok: true, json: async () => ({ files: [{ path: 'notes.md' }, { path: 'report.md' }, { path: 'image.png' }] }) }
+    if (url.startsWith('api/changes.summary')) return { ok: true, json: async () => ({ files: changeFiles.map(path => ({ path })) }) }
     if (url.startsWith('api/dsh-redline/group')) {
       if (groupFetch) return groupFetch(url)
       const other = url.includes('sessionId=other-room')
       const turn = other ? 9 : originalTurn()
-      return { ok: true, json: async () => ({ kind: turn === undefined ? 'session' : 'group', latestTurn: turn, members: other ? [{ name: 'other-bot', sessionId: 'other-member', files: ['other.md'] }] : [{ name: 'it-creator', sessionId: 'session-member', files: originalFiles() }] }) }
+      return { ok: true, json: async () => ({ kind: reportKind ?? (turn === undefined ? 'session' : 'group'), latestTurn: turn, members: other ? [{ name: 'other-bot', sessionId: 'other-member', files: ['other.md'] }] : [{ name: 'it-creator', sessionId: 'session-member', files: originalFiles() }] }) }
     }
     if (url === '/api/dsh-redline/close') return { ok: true, json: async () => ({ ok: true }) }
     return { ok: true, json: async () => ({ ticket: '123', url: '/api/dsh-redline/window?ticket=123' }) }
@@ -181,16 +181,16 @@ test('floating review drags independently, clamps to viewport, and stays interac
   assert.equal(calls.filter(call => call.url === '/api/dsh-redline/close').length, 0)
 })
 
-test('Markdown created in a turn appears without present and merges with declared files', async () => {
+test('Markdown changes remain available in an ordinary turn without present', async () => {
   const { render, calls } = setup()
   render([])
   await new Promise(resolve => setImmediate(resolve))
-  render(['report.md'], 13)
+  render([], 13)
   await new Promise(resolve => setImmediate(resolve))
-  const view = render(['report.md'], 13)
+  const view = render([], 13)
   assert.equal(view.children[0].filter(Boolean).length, 2)
-  assert.equal(view.children[0][0].children[0][0].children[0], '🔴 report.md')
-  assert.equal(view.children[0][1].children[0][0].children[0], '🔴 notes.md')
+  assert.equal(view.children[0][0].children[0][0].children[0], '🔴 notes.md')
+  assert.equal(view.children[0][1].children[0][0].children[0], '🔴 report.md')
   const summary = calls.find(call => call.url.startsWith('api/changes.summary'))
   assert.match(summary.url, /api\/changes\.summary\?sessionId=session-pin&seq=13/)
 })
@@ -417,4 +417,93 @@ test('temporary report failures recover without a page reload after more than fo
     assert.ok(view, 'polling resumes after temporary host failures')
     assert.equal(view.children[0][0].children[0][0].children[0], '🔴 recovered.md · author')
   } finally { dispose() }
+})
+
+
+function cardLabels(view) {
+  return view ? Array.from(view.children[0].filter(Boolean), row => row.children[0][0].children[0]) : []
+}
+
+test('an explicit delivery takes priority over unrelated Markdown edits', async () => {
+  const { render, calls } = setup()
+  render(['article.md'], 13)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(cardLabels(render(['article.md'], 13)), ['🔴 article.md'])
+  assert.equal(calls.filter(call => call.url.startsWith('api/changes.summary')).length, 0)
+})
+
+test('a non-Markdown delivery does not promote incidental Markdown edits', async () => {
+  const { render, calls } = setup()
+  render(['image.png'], 13)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(render(['image.png'], 13), null)
+  assert.equal(calls.filter(call => call.url.startsWith('api/changes.summary')).length, 0)
+})
+
+test('Bot private chats require an explicit delivery, not a workspace change list', async () => {
+  const { render, calls } = setup({ reportKind: 'bot', changeFiles: Array.from({ length: 80 }, (_, i) => 'draft-' + i + '.md') })
+  render([], 13)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(render([], 13), null)
+  assert.equal(calls.filter(call => call.url.startsWith('api/changes.summary')).length, 0)
+  assert.deepEqual(cardLabels(render(['articles/final.md'], 13)), ['🔴 final.md'])
+})
+
+test('internal Bot files are excluded even if presented alongside an article', async () => {
+  const { render } = setup({ reportKind: 'bot' })
+  const files = ['article.markdown', 'MEMORY.md', 'SOUL.md', 'USER.md', 'IDENTITY.md', 'TOOLS.md', 'HEARTBEAT.markdown',
+    'README.en.md', 'SKILL.MARKDOWN', 'D:/bot/memory/2026-12-04.md', "D:\\bot\\skills\\editor\\reference.md",
+    '.agents/notes/handoff.md', '.git/cache.md', 'node_modules/pkg/guide.md', 'logs/daily.md', 'Temp/scratch.md']
+  render(files)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(cardLabels(render(files)), ['🔴 article.markdown'])
+})
+
+test('ordinary sessions retain filtered Markdown-change fallback without a delivery', async () => {
+  const { render } = setup({ changeFiles: ['articles/draft.md', 'MEMORY.md', 'memory/daily.md', 'skills/editor/reference.md', 'logs/run.md', 'README.zh-CN.markdown'] })
+  render([], 13)
+  await new Promise(resolve => setImmediate(resolve))
+  render([], 13)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(cardLabels(render([], 13)), ['🔴 draft.md'])
+})
+
+test('group member files use the same internal-file filter without truncating real deliveries', async () => {
+  const articles = Array.from({ length: 12 }, (_, i) => 'articles/chapter-' + i + '.md')
+  const files = ['MEMORY.md', 'memory/daily.md', 'skills/editor/reference.md', ...articles, 'docs/memory-palace.md', 'docs/skills-guide.md']
+  const { render } = setup({ latestTurn: 7, originalFiles: () => files })
+  render([])
+  await new Promise(resolve => setImmediate(resolve))
+  const labels = cardLabels(render([]))
+  assert.equal(labels.length, 14)
+  assert.ok(labels.includes('🔴 chapter-11.md · it-creator'))
+  assert.ok(labels.includes('🔴 memory-palace.md · it-creator'))
+  assert.ok(labels.includes('🔴 skills-guide.md · it-creator'))
+})
+
+
+test('a late explicit delivery replaces previously loaded change candidates', async () => {
+  const { render } = setup()
+  render([], 13)
+  await new Promise(resolve => setImmediate(resolve))
+  render([], 13)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(cardLabels(render([], 13)).length, 2)
+  assert.deepEqual(cardLabels(render(['final.md'], 13)), ['🔴 final.md'])
+})
+
+test('an unverified session never fetches or renders change candidates', async () => {
+  const { render, calls } = setup({ groupFetch: async () => { throw new Error('classification unavailable') } })
+  render([], 13)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(render([], 13), null)
+  assert.equal(calls.filter(call => call.url.startsWith('api/changes.summary')).length, 0)
+})
+
+test('a group change announcement does not supplement member deliveries with workspace files', async () => {
+  const { render, calls } = setup({ latestTurn: 7 })
+  render([], 13)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(cardLabels(render([], 13)), ['🔴 handoff.md · it-creator'])
+  assert.equal(calls.filter(call => call.url.startsWith('api/changes.summary')).length, 0)
 })

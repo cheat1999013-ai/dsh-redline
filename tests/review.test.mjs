@@ -399,3 +399,29 @@ test('a room is recognised by its own id, which the client renders', async () =>
     await rm(home, { recursive: true, force: true })
   }
 }))
+
+
+test('Bot classification covers private sessions and retained conversation segments', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'redline-bot-classification-'))
+  const previous = process.env.DSH_HOME
+  try {
+    await mkdir(join(home, 'bot'))
+    await writeFile(join(home, 'bot', 'state.json'), JSON.stringify({
+      bots: { author: { id: 'author', sessionId: 'private-bot-current', segments: [{ sessionId: 'private-bot-segment' }] } }, rooms: {},
+    }))
+    process.env.DSH_HOME = home
+    const { call } = host()
+    for (const sessionId of ['private-bot-current', 'private-bot-segment']) {
+      const report = await call(ROUTES.group + '?sessionId=' + sessionId)
+      assert.equal(report.status, 200)
+      assert.equal(report.body.kind, 'bot')
+      assert.deepEqual(report.body.members, [])
+    }
+    const ordinary = await call(ROUTES.group + '?sessionId=ordinary-classification-session')
+    assert.equal(ordinary.body.kind, 'session')
+  } finally {
+    if (previous === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = previous
+    await rm(home, { recursive: true, force: true })
+  }
+})
